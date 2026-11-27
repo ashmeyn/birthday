@@ -1,0 +1,32 @@
+import { readFile, stat } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+const errors=[],warnings=[];const root=resolve('public');let c;
+try{c=JSON.parse(await readFile(resolve(root,'content.json'),'utf8'))}catch(e){console.error(`content.json: ${e.message}`);process.exit(1)}
+const obj=(v)=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function text(v,path,required=true){if(v===undefined&&!required)return;if(typeof v!=='string'||(required&&!v.trim()))errors.push(`${path}: нужна ${required?'непустая ':''}строка`)}
+function stringArray(v,path){if(!Array.isArray(v)||v.some(s=>typeof s!=='string'))errors.push(`${path}: нужен массив строк`)}
+const ids=['envelope','intro','memories','portrait','album','wishes','gallery','finale'];
+text(c.footer,'footer',false);text(c.grandmotherName,'grandmotherName');text(c.siteTitle,'siteTitle');
+const shapes={envelope:['eyebrow','title','accent','inscription','letterTitle','letterText','continueLabel'],intro:['eyebrow','title','accent'],memories:['eyebrow','title','accent'],portrait:['eyebrow','quote'],album:['eyebrow','title','coverTitle','emptyText'],wishes:['eyebrow','title','accent'],gallery:['eyebrow','title','accent'],finale:['eyebrow','title','accent','surpriseLabel','surpriseTitle','surpriseText']};
+for(const [key,fields] of Object.entries(shapes)){if(!obj(c[key])){errors.push(`${key}: нужен объект`);continue}for(const f of fields)text(c[key][f],`${key}.${f}`)}
+for(const key of ['intro','finale'])stringArray(c[key]?.paragraphs,`${key}.paragraphs`);
+for(const [key,fields] of Object.entries({envelope:['subtitle','note'],intro:['signature','photoNote'],memories:['hint','note'],portrait:['caption'],album:['subtitle','coverSubtitle','continuation'],wishes:['subtitle','inscription'],gallery:['phrase'],finale:['signature']}))for(const f of fields)text(c[key]?.[f],`${key}.${f}`,false);
+if(!obj(c.scenes))errors.push('scenes: нужен объект');for(const id of ids)if(typeof c.scenes?.[id]!=='boolean')errors.push(`scenes.${id}: нужен boolean`);
+if(!Array.isArray(c.sceneOrder)||c.sceneOrder.some(id=>!ids.includes(id))||new Set(c.sceneOrder).size!==c.sceneOrder.length)errors.push('sceneOrder: нужны уникальные известные имена сцен');
+else{for(const id of ids)if(c.scenes?.[id]&&!c.sceneOrder.includes(id))errors.push(`Включённая сцена ${id} отсутствует в sceneOrder`);if(c.scenes?.envelope&&c.sceneOrder.filter(id=>c.scenes[id])[0]!=='envelope')errors.push('Запечатанное письмо должно быть первой включённой сценой');if(!c.sceneOrder.some(id=>c.scenes?.[id]))errors.push('Включите хотя бы одну сцену')}
+const files=[];const photoIds=new Set();
+if(!Array.isArray(c.photos))errors.push('photos: нужен массив');else for(const [i,p] of c.photos.entries()){
+ const at=`photos[${i}]`;if(!obj(p)){errors.push(`${at}: нужен объект`);continue}text(p.id,`${at}.id`);if(photoIds.has(p.id))errors.push(`Повторный id фотографии: ${p.id}`);photoIds.add(p.id);text(p.src,`${at}.src`);text(p.alt,`${at}.alt`);text(p.caption,`${at}.caption`,false);text(p.albumText,`${at}.albumText`,false);if(!Array.isArray(p.scenes)||p.scenes.some(s=>!ids.includes(s)))errors.push(`${at}.scenes: неизвестная сцена`);if(p.fit!==undefined&&!['contain','cover'].includes(p.fit))errors.push(`${at}.fit: contain или cover`);if(p.frame!==undefined&&!['classic','polaroid','tape'].includes(p.frame))errors.push(`${at}.frame: classic, polaroid или tape`);if(p.position!==undefined&&!/^(\d+(?:\.\d+)?%|center|left|right|top|bottom)( (\d+(?:\.\d+)?%|center|left|right|top|bottom))?$/.test(p.position))errors.push(`${at}.position: например 50% 40%`);if(p.fit==='cover')warnings.push(`${p.id}: cover обрезает кадр; проверьте лица и положение фокуса`);files.push(p.src);
+}
+if(!Array.isArray(c.cards))errors.push('cards: нужен массив');else{const cardIds=new Set();for(const [i,card] of c.cards.entries()){const at=`cards[${i}]`;if(!obj(card)){errors.push(`${at}: нужен объект`);continue}for(const f of ['id','title','message'])text(card[f],`${at}.${f}`);if(!/^[a-zA-Z0-9_-]+$/.test(card.id)||cardIds.has(card.id))errors.push(`${at}.id: уникальный id из букв, цифр, - и _`);cardIds.add(card.id);for(const f of ['teaser','signature'])text(card[f],`${at}.${f}`,false);if(!['fold','envelope','popup','box','gold','letter'].includes(card.type))errors.push(`${at}.type: неизвестный тип открытки`)}}
+for(const f of ['petals','parallax','lightweight'])if(typeof c.effects?.[f]!=='boolean')errors.push(`effects.${f}: нужен boolean`);
+if(typeof c.music?.enabled!=='boolean'||typeof c.music?.loop!=='boolean'||typeof c.music?.volume!=='number'||c.music.volume<0||c.music.volume>1)errors.push('music: enabled/loop — boolean, volume — число от 0 до 1');
+if(!obj(c.voice))errors.push('voice: нужен объект');text(c.music?.src,'music.src',false);text(c.voice?.src,'voice.src',false);if(c.music?.src)files.push(c.music.src);if(c.voice?.src)files.push(c.voice.src);if(c.music?.enabled&&!c.music.src)warnings.push('Музыка включена в настройках, но файл не указан: кнопка звука скрыта');
+if(typeof c.demo!=='boolean')errors.push('demo: нужен boolean');if(c.finale?.surprisePhotoId!=null&&!photoIds.has(c.finale.surprisePhotoId))errors.push('finale.surprisePhotoId: фотография не найдена');
+if(c.sounds!==undefined&&(!obj(c.sounds)||typeof c.sounds.enabled!=='boolean'||typeof c.sounds.volume!=='number'||c.sounds.volume<0||c.sounds.volume>1))errors.push('sounds: enabled — boolean, volume — число от 0 до 1');
+files.push('assets/textures/paper.svg','assets/decorations/heart.svg');
+for(const file of files){if(typeof file!=='string'||!file)continue;const path=resolve(root,file);if(/^[a-z]+:|[?#\\]/i.test(file)||file.startsWith('/')||!path.startsWith(root+sep)){errors.push(`Ресурс должен иметь локальный относительный путь: ${file}`);continue}try{if(!(await stat(path)).isFile())throw Error('не файл')}catch{errors.push(`Отсутствует файл: public/${file}`)}}
+if(c.demo)warnings.push('Осталось демонстрационное наполнение (demo: true)');
+if(process.argv.includes('--publish')){if(c.demo)errors.push('Перед публикацией замените демо-контент и установите demo: false');for(const p of c.photos||[])if(p.src?.endsWith('.svg'))errors.push(`Замените временный заполнитель: ${p.id}`)}
+for(const w of warnings)console.warn(`ПРЕДУПРЕЖДЕНИЕ: ${w}`);for(const e of errors)console.error(`ОШИБКА: ${e}`);
+if(errors.length)process.exit(1);console.log(`Контент проверен: ${(c.photos||[]).length} фотографий, ${(c.cards||[]).length} открыток. Файлы найдены.`);

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
+originals/
+
+# Private source photographs stay local
+photo/
+design/photo-review/
+
+# Separate checkout prepared for GitHub Desktop
+birthday/
