@@ -11,7 +11,7 @@ import { Finale, Gallery, Intro, Memories, Portrait } from './components/Scenes'
 import Lightbox from './components/Lightbox';
 import AudioControl, { useMusic } from './components/AudioControl';
 import { GentleContext, Icon } from './components/Shared';
-const labels:Record<SceneId,string>={envelope:'Письмо',intro:'Самая родная',memories:'Мгновения',portrait:'Нежность сквозь годы',gallery:'Быть рядом',wishes:'Тёплые слова',album:'Семейный альбом',finale:'С днём рождения'};
+const labels:Record<SceneId,string>={envelope:'Письмо',intro:'Самая родная',memories:'Мгновения',portrait:'Моя бабулечка',gallery:'Быть рядом',wishes:'Тёплые слова',album:'Семейный альбом',finale:'С днём рождения'};
 function Experience({content}:{content:Content}){
  const director=useDirector(),reduced=useReducedMotion();const [simple,setSimple]=useState(content.effects.lightweight||(navigator.hardwareConcurrency||8)<=4);const gentle=!!reduced||simple;
  const [lightbox,setLightbox]=useState<number|null>(null);const [lightboxOrigin,setLightboxOrigin]=useState('');const music=useMusic(content.music),sound=usePaperSound(content.sounds);const main=useRef<HTMLElement>(null);

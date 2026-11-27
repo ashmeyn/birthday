@@ -63,7 +63,7 @@ export default function Envelope({content,onGesture,onSound}:Props){
      <div className="envelope-flap-hinge envelope-shell"><div className="envelope-flap"/></div>
      <button className="wax-seal envelope-shell" onClick={open} disabled={phase!=='sealed'||director.busy} aria-label="Открыть письмо"><span className="seal-half seal-half-left"/><span className="seal-half seal-half-right"/><Icon name="heart" size={22}/></button>
     </motion.div></div>
-    <button className="open-prompt" onClick={open} disabled={phase!=='sealed'||director.busy}>{phase==='opening'?'Бережно открываем…':'Коснись печати. Это для тебя.'}</button><div className="opening-bottom">ЛИЧНОЕ ПИСЬМО · СЕМЕЙНЫЙ АРХИВ</div>
+    <button className="open-prompt" onClick={open} disabled={phase!=='sealed'||director.busy}>{phase==='opening'?'Бережно открываем…':'Коснись печати. Это для тебя.'}</button><div className="opening-bottom">ПИСЬМО ОТ ВНУКА · ДЛЯ ЛЮБИМОЙ БАБУЛИ</div>
    </motion.div>}
    {phase==='letter'&&<motion.div key="letter" className="personal-stage" exit={{opacity:0,scale:.92,rotateX:5,transition:{duration:duration(.5)}}}>
     <motion.article className="personal-letter paper-surface" layoutId="heirloom-letter" transition={{layout:{duration:duration(.95),ease:[.2,.7,.25,1]}}}>
@@ -71,13 +71,13 @@ export default function Envelope({content,onGesture,onSound}:Props){
       <span className="letter-dateline">{c.inscription}</span><div className="letter-rule"/><h2 ref={heading} tabIndex={-1}>{c.letterTitle}</h2><p>{c.letterText}</p><p className="letter-signature">{content.finale.signature}</p>
       <motion.button layoutId="heirloom-album" className="album-invitation" onClick={openAlbum} disabled={director.busy} transition={{layout:{duration:duration(.9)}}}><span className="mini-book-spine"/><Icon name="leaf" size={23}/><span>{c.continueLabel}</span><small>{content.album.coverSubtitle}</small></motion.button>
      </motion.div>
-    </motion.article><span className="personal-footnote">САМОЕ ДОРОГОЕ НЕ ПОМЕЩАЕТСЯ В ОДНО ПИСЬМО</span>
+    </motion.article><span className="personal-footnote">ЕЩЁ НЕСКОЛЬКО СЛОВ И ФОТОГРАФИЙ — ВНУТРИ</span>
    </motion.div>}
    {phase==='album'&&<motion.div key="album" className="album-portal" exit={{opacity:0,transition:{duration:duration(.55)}}}>
     <span className="portal-eyebrow eyebrow">{content.album.eyebrow}</span><div className="portal-camera"><motion.div layoutId="heirloom-album" className="portal-book" transition={{layout:{duration:duration(.85),ease:[.2,.7,.25,1]}}}>
      <div className="portal-page-block"/><div className="portal-page">{firstPhoto&&<motion.div className="portal-photograph" layoutId={`heirloom-photo-${firstPhoto.id}`}><PhotoImage photo={firstPhoto} eager/></motion.div>}</div>
      <div className="portal-cover"><span className="portal-spine"/><span className="cover-inscription"><Icon name="leaf" size={32}/><span>{content.album.coverTitle}</span><small>{content.album.coverSubtitle}</small><i/></span></div>
-    </motion.div></div><p className="portal-caption">Сохраним эти мгновения.</p>
+    </motion.div></div><p className="portal-caption">Бабуль, посмотри, что я собрал.</p>
    </motion.div>}
    </AnimatePresence>
   </div>
